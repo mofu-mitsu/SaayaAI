@@ -444,13 +444,13 @@ function addFeedback(aiMsg, prompt, reply) {
 }
 
 async function generate(prompt, maxNew = 0) {
-  if (!maxNew) maxNew = Math.round(70 + mood.energy * 110);
+  if (!maxNew) maxNew = Math.round(36 + mood.energy * 24);
   const taught = taughtText();
   const userName = localStorage.getItem('tiny-ai-user-name') || 'あなた';
   updateMoodFromText(prompt);
   bond.talks++; saveBond();
   const moodNote = '（' + moodLabel() + '）\n';
-  const context = (taught ? taught + '\n' : '') + moodNote + userName + '「' + prompt + '」\n';
+  const context = (taught ? taught + '\n' : '') + userName + '「' + prompt + '」\n';
   let ids = [...context].filter(c => c in stoi).map(c => stoi[c]);
   if (!ids.length) ids = [stoi['こ'] ?? 0];
   const chat = $('chat');
@@ -474,10 +474,11 @@ async function generate(prompt, maxNew = 0) {
     const logits = res.logits.data;
     const V = itos.length;
     const last = logits.slice((ctx.length - 1) * V, ctx.length * V);
-    const next = sample(last, ids.slice(-40), 0.75 + mood.energy * 0.45 + Math.max(0, mood.valence) * 0.15);
+    const next = sample(last, ids.slice(-40), 0.65 + mood.energy * 0.2 + Math.max(0, mood.valence) * 0.05);
     ids.push(next);
     if (!started) { out.textContent = ''; started = true; }
     out.textContent += itos[next];
+    if (itos[next] === '」' && out.textContent.length > 3) break;
     if (out.textContent.includes('」') && itos[next] === '\n') break;
     if (n % 4 === 3) await new Promise(r => requestAnimationFrame(r));
   }
