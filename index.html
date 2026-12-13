@@ -446,11 +446,20 @@ function addFeedback(aiMsg, prompt, reply) {
 async function generate(prompt, maxNew = 0) {
   if (!maxNew) maxNew = Math.round(36 + mood.energy * 24);
   const taught = taughtText();
-  const userName = localStorage.getItem('tiny-ai-user-name') || 'あなた';
+  let userName = localStorage.getItem('tiny-ai-user-name') || 'あなた';
+  const aiName = localStorage.getItem('tiny-ai-name') || 'さあや';
+  // チャットで名前を言われたら拾って保存（ユーザーごとに localStorage）
+  const nameMatch = prompt.match(/(?:わたし|私|ぼく|僕)?の?名前は([^\s、。！？「」]{1,12}?)(?:だよ|です|って呼んで|$)/)
+         || prompt.match(/^([^\s、。！？「」]{1,12}?)って呼んで/);
+  if (nameMatch && !/あなた|さあや|何|なん/.test(nameMatch[1])) {
+    userName = nameMatch[1];
+    localStorage.setItem('tiny-ai-user-name', userName);
+  }
   updateMoodFromText(prompt);
   bond.talks++; saveBond();
   const moodNote = '（' + moodLabel() + '）\n';
-  const context = (taught ? taught + '\n' : '') + userName + '「' + prompt + '」\n';
+  const nameMemo = '（メモ：相手の名前は' + userName + '、わたしの名前は' + aiName + '）\n';
+  const context = nameMemo + (taught ? taught + '\n' : '') + userName + '「' + prompt + '」\n';
   let ids = [...context].filter(c => c in stoi).map(c => stoi[c]);
   if (!ids.length) ids = [stoi['こ'] ?? 0];
   const chat = $('chat');
