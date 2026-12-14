@@ -225,7 +225,7 @@
     </div>
   </details>
   </div>
-  <p class="note">生成は文字単位。文の続きを書くAIなので、質問に答えるというより「続きを紡ぐ」感じです。</p>
+  <p class="note">生成はサブワード単位。文の続きを書くAIなので、質問に答えるというより「続きを紡ぐ」感じです。</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
   <button id="menuBtn" aria-label="設定メニュー" aria-expanded="false">
@@ -551,10 +551,11 @@ async function generate(prompt, maxNew = 0) {
   let userName = localStorage.getItem('tiny-ai-user-name') || 'あなた';
   const aiName = localStorage.getItem('tiny-ai-name') || 'さあや';
   // チャットで名前を言われたら拾って保存（ユーザーごとに localStorage）
-  const nameMatch = prompt.match(/(?:わたし|私|ぼく|僕)?の?名前は([^\s、。！？「」]{1,12}?)(?:だよ|です|って呼んで|$)/)
-         || prompt.match(/^(?:わたし|私|ぼく|僕)は([^\s、。！？「」]{1,12}?)(?:だよ|です)(?:[！!。]|$)/)
-         || prompt.match(/^([^\s、。！？「」]{1,12}?)って呼んで/);
-  if (nameMatch && !/あなた|さあや|何|なん/.test(nameMatch[1])) {
+  const nameMatch = prompt.match(/(?:わたし|私|ぼく|僕)?の?名前は([^\s、。！？「」wｗ]{1,12}?)(?:だよ|です|って呼んで)(?:[！!。？?〜~wｗ]*)$/)
+         || prompt.match(/^(?:わたし|私|ぼく|僕)は([^\s、。！？「」wｗ]{1,12}?)(?:だよ|です)(?:[！!。？?〜~wｗ]*)$/)
+         || prompt.match(/^([^\s、。！？「」wｗ]{1,12}?)って呼んで(?:[！!。？?〜~wｗ]*)$/)
+         || prompt.match(/^([^\s、。！？「」wｗ]{1,8}?)だよ(?:[！!。？?〜~wｗ]*)$/);
+  if (nameMatch && !/あなた|さあや|何|なん|眠い|疲れ|元気|大丈夫|嬉しい|悲しい|寒い|暑い|そう|ほんと|本当|うん|いい|だめ|ダメ|無理|好き|嫌い/.test(nameMatch[1])) {
     userName = nameMatch[1];
     localStorage.setItem('tiny-ai-user-name', userName);
   }
