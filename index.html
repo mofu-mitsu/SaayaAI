@@ -248,6 +248,11 @@
       <button id="nameBtn">決定</button>
       <span id="nameShow"></span>
     </div>
+    <div class="nameRow">
+      <label>会話の履歴</label>
+      <button id="clearHistoryBtn">会話を消す</button>
+      <span>この端末の中だけに保存されます</span>
+    </div>
   </div>
   <div id="drawerBg" hidden></div>
 <script>
@@ -385,6 +390,42 @@ function taughtText() {
   catch { return ''; }
 }
 
+// ---- 会話履歴（文脈保持・v10） ----
+const HISTORY_KEY = 'tiny-ai-history';
+function loadHistory() {
+  try {
+    const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(h) ? h.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string') : [];
+  } catch { return []; }
+}
+function saveHistory(h) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-40)));
+}
+function stripBrackets(t) {
+  return t.trim().replace(/^「/, '').replace(/」$/, '').trim();
+}
+function renderHistory() {
+  const chat = $('chat');
+  chat.querySelectorAll('.msg.restored').forEach(el => el.remove());
+  for (const m of loadHistory()) {
+    const div = document.createElement('div');
+    div.className = 'msg restored ' + (m.role === 'user' ? 'user' : 'ai');
+    if (m.role === 'ai') div.innerHTML = '<img class="avatar" src="saaya.png" alt="">';
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = m.role === 'ai' ? '「' + m.text + '」' : m.text;
+    div.appendChild(bubble);
+    chat.appendChild(div);
+  }
+}
+// 直近の往復を教材（dialogue-v10.txt）と同形式で文脈に入れる。古い往復から落として256字に収める
+function historyContext(userName) {
+  const turns = loadHistory().slice(-6);
+  const lines = turns.map(m => m.role === 'user' ? userName + '「' + m.text + '」' : '「' + m.text + '」');
+  while (lines.length > 2 && lines.join('\n').length > 140) lines.splice(0, 2);
+  return lines.length ? lines.join('\n') + '\n' : '';
+}
+
 
 // ---- なつき度 ----
 const BOND_KEY = 'tiny-ai-bond';
@@ -450,6 +491,7 @@ async function generate(prompt, maxNew = 0) {
   const aiName = localStorage.getItem('tiny-ai-name') || 'さあや';
   // チャットで名前を言われたら拾って保存（ユーザーごとに localStorage）
   const nameMatch = prompt.match(/(?:わたし|私|ぼく|僕)?の?名前は([^\s、。！？「」]{1,12}?)(?:だよ|です|って呼んで|$)/)
+         || prompt.match(/^(?:わたし|私|ぼく|僕)は([^\s、。！？「」]{1,12}?)(?:だよ|です)(?:[！!。]|$)/)
          || prompt.match(/^([^\s、。！？「」]{1,12}?)って呼んで/);
   if (nameMatch && !/あなた|さあや|何|なん/.test(nameMatch[1])) {
     userName = nameMatch[1];
@@ -459,7 +501,7 @@ async function generate(prompt, maxNew = 0) {
   bond.talks++; saveBond();
   const moodNote = '（' + moodLabel() + '）\n';
   const nameMemo = '（メモ：相手の名前は' + userName + '、わたしの名前は' + aiName + '）\n';
-  const context = nameMemo + (taught ? taught + '\n' : '') + userName + '「' + prompt + '」\n';
+  const context = nameMemo + (taught ? taught + '\n' : '') + historyContext(userName) + userName + '「' + prompt + '」\n';
   let ids = [...context].filter(c => c in stoi).map(c => stoi[c]);
   if (!ids.length) ids = [stoi['こ'] ?? 0];
   const chat = $('chat');
@@ -492,6 +534,12 @@ async function generate(prompt, maxNew = 0) {
     if (n % 4 === 3) await new Promise(r => requestAnimationFrame(r));
   }
   $('saaya').classList.remove('talking');
+  const replyText = stripBrackets(out.textContent);
+  if (replyText) {
+    const h = loadHistory();
+    h.push({ role: 'user', text: prompt }, { role: 'ai', text: replyText });
+    saveHistory(h);
+  }
   addFeedback(aiMsg, prompt, out.textContent.trim());
 }
 const sendQueue = [];
@@ -599,6 +647,11 @@ $('nameBtn').addEventListener('click', () => {
 new Image().src = 'saaya-blink.png';
 refreshName();
 refreshTaught();
+renderHistory();
+$('clearHistoryBtn').addEventListener('click', () => {
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();
+});
 init().catch(e => $('out').textContent = '読み込みエラー: ' + e.message);
 </script>
 </body>
