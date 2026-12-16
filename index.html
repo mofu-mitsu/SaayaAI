@@ -262,6 +262,16 @@
   .heroRow .moodShow { margin: 0; }
   .feedback button { width: 44px; height: 44px; min-height: 44px; }
   .threadItem .threadDel { width: 44px; height: 44px; min-height: 44px; }
+  .threadItem .threadEdit { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+    background: transparent; border: none; color: var(--accent); box-shadow: none; flex: none;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .threadItem .threadEditForm { flex: 1; min-width: 0; display: flex; align-items: center; gap: .3em; padding: .3em .2em .3em .6em; }
+  .threadItem .threadEditForm input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--accent-border);
+    border-radius: 12px; padding: .5em .7em; font: inherit; color: #5b3a4a; background: #fff; }
+  .threadItem .threadEditForm button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+    background: transparent; border: none; color: var(--accent); box-shadow: none; flex: none;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .threadItem .threadEditForm .threadEditSave { background: var(--accent); color: #fff; }
   .bgChoices button { width: 44px; height: 44px; min-height: 44px; }
   #drawerClose { width: 44px; height: 44px; min-height: 44px; }
   .memoryItem button { width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none;
@@ -704,10 +714,34 @@ function saveHistory(h) {
   const cur = threads.find(t => t.id === currentThread().id) || threads[0];
   cur.messages = cleanMessages(h);
   cur.updated = Date.now();
-  if (!cur.title || cur.title === '新しいスレ') cur.title = makeTitle(cur.messages);
+  if (!cur.titleCustom && (!cur.title || cur.title === '新しいスレ')) cur.title = makeTitle(cur.messages);
   threads.sort((a, b) => b.updated - a.updated);
   saveThreads(threads);
   localStorage.setItem(CURRENT_THREAD_KEY, cur.id);
+  renderThreadList();
+}
+let editingThreadId = null;
+let editingThreadDraft = '';
+function startEditThread(t) {
+  editingThreadId = t.id;
+  editingThreadDraft = t.title || makeTitle(t.messages);
+  renderThreadList();
+  const input = document.querySelector('.threadEditForm input');
+  if (input) { input.focus(); input.select(); }
+}
+function cancelEditThread() {
+  editingThreadId = null;
+  editingThreadDraft = '';
+  renderThreadList();
+}
+function saveEditThread(id) {
+  const name = editingThreadDraft.trim().slice(0, 60);
+  editingThreadId = null;
+  editingThreadDraft = '';
+  if (!name) { renderThreadList(); return; }
+  const threads = loadThreads();
+  const t = threads.find(x => x.id === id);
+  if (t) { t.title = name; t.titleCustom = true; saveThreads(threads); }
   renderThreadList();
 }
 function renderThreadList() {
@@ -721,6 +755,36 @@ function renderThreadList() {
     if (!hit) continue;
     const row = document.createElement('div');
     row.className = 'threadItem' + (t.id === curId ? ' active' : '');
+    if (t.id === editingThreadId) {
+      const form = document.createElement('form');
+      form.className = 'threadEditForm';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = editingThreadDraft;
+      input.maxLength = 60;
+      input.setAttribute('aria-label', 'スレ名');
+      input.addEventListener('input', () => { editingThreadDraft = input.value; });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); cancelEditThread(); }
+      });
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'threadEditSave';
+      save.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      save.title = 'スレ名を保存';
+      save.setAttribute('aria-label', 'スレ名を保存');
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      cancel.title = '編集をやめる';
+      cancel.setAttribute('aria-label', '編集をやめる');
+      cancel.addEventListener('click', cancelEditThread);
+      form.addEventListener('submit', e => { e.preventDefault(); saveEditThread(t.id); });
+      form.append(input, save, cancel);
+      row.appendChild(form);
+      list.appendChild(row);
+      continue;
+    }
     const title = document.createElement('button');
     title.className = 'threadTitle';
     title.textContent = t.title || makeTitle(t.messages);
@@ -730,13 +794,19 @@ function renderThreadList() {
     }
     title.title = 'このスレを開く';
     title.addEventListener('click', () => switchThread(t.id));
+    const edit = document.createElement('button');
+    edit.className = 'threadEdit';
+    edit.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    edit.title = 'スレ名を編集';
+    edit.setAttribute('aria-label', 'スレ名を編集');
+    edit.addEventListener('click', () => startEditThread(t));
     const del = document.createElement('button');
     del.className = 'threadDel';
     del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
     del.title = 'このスレを削除';
     del.setAttribute('aria-label', 'このスレを削除');
     del.addEventListener('click', () => deleteThread(t.id));
-    row.append(title, del);
+    row.append(title, edit, del);
     list.appendChild(row);
   }
 }
