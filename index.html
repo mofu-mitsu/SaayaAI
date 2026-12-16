@@ -141,15 +141,20 @@
   .logoH { margin: 0; }
   .logo { width: min(520px, 92vw); height: auto; display: block; margin: 0 auto; }
   #menuBtn {
+    position: fixed; top: .8em; left: .8em; z-index: 30;
+    width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #newThreadTopBtn {
     position: fixed; top: .8em; right: .8em; z-index: 30;
     width: 48px; height: 48px; padding: 0; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
   }
   #drawerBg { position: fixed; inset: 0; background: rgba(91,58,74,.35); z-index: 40; }
   #drawer {
-    position: fixed; top: 0; right: 0; z-index: 50; width: min(320px, 86vw); height: 100dvh;
+    position: fixed; top: 0; left: 0; z-index: 50; width: min(320px, 86vw); height: 100dvh;
     background: #fff7fb; padding: 1.2em; text-align: left; overflow-y: auto;
-    box-shadow: -8px 0 24px rgba(236,72,153,.25);
+    box-shadow: 8px 0 24px rgba(236,72,153,.25);
   }
   #drawer h2 { margin-top: 0; }
   #drawerClose {
@@ -169,6 +174,11 @@
   }
   .feedback button.chosen { background: #ec4899; color: #fff; }
   .feedback button:disabled { opacity: .55; }
+  .threadItem { display: flex; gap: .4em; align-items: center; margin: .35em 0; }
+  .threadItem .threadTitle { flex: 1; text-align: left; background: #fff; color: #5b3a4a; border: 1px solid #f9a8d4; box-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .threadItem.active .threadTitle { background: #fce7f3; border-color: #ec4899; font-weight: bold; }
+  .threadItem .threadDel { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #fff; color: #db2777; border: 1px solid #f9a8d4; box-shadow: none; flex: none; }
+  #newThreadBtn { width: 100%; margin: .4em 0 .8em; }
 </style>
 </head>
 <body>
@@ -231,8 +241,15 @@
   <button id="menuBtn" aria-label="設定メニュー" aria-expanded="false">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
+  <button id="newThreadTopBtn" aria-label="新しいスレ" title="新しいスレ">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
   <div id="drawer" hidden>
     <button id="drawerClose" aria-label="閉じる">×</button>
+    <h2>スレ</h2>
+    <button id="newThreadBtn">＋ 新しいスレ</button>
+    <div id="threadList"></div>
+    <p class="desc">スレはこの端末の中だけに保存されます。タイトルは最初の言葉から付けます。</p>
     <h2>設定</h2>
     <p id="moodDetail" class="desc"></p>
     <p id="bondDetail" class="desc"></p>
@@ -250,7 +267,7 @@
     </div>
     <div class="nameRow">
       <label>会話の履歴</label>
-      <button id="clearHistoryBtn">会話を消す</button>
+      <button id="clearHistoryBtn">このスレを消す</button>
       <span>この端末の中だけに保存されます</span>
     </div>
   </div>
@@ -451,16 +468,97 @@ function taughtText() {
   catch { return ''; }
 }
 
-// ---- 会話履歴（文脈保持・v10） ----
+// ---- 会話履歴・スレ（文脈保持・v10／スレ機能） ----
 const HISTORY_KEY = 'tiny-ai-history';
-function loadHistory() {
-  try {
-    const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    return Array.isArray(h) ? h.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string') : [];
-  } catch { return []; }
+const THREADS_KEY = 'tiny-ai-threads';
+const CURRENT_THREAD_KEY = 'tiny-ai-current-thread';
+function cleanMessages(h) {
+  return Array.isArray(h) ? h.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').slice(-40) : [];
 }
+function makeTitle(messages) {
+  const first = (messages || []).find(m => m.role === 'user');
+  if (!first) return '新しいスレ';
+  const t = first.text.replace(/\s+/g, ' ').trim();
+  return t.length > 18 ? t.slice(0, 18) + '…' : t;
+}
+function loadThreads() {
+  try {
+    const t = JSON.parse(localStorage.getItem(THREADS_KEY) || '[]');
+    if (Array.isArray(t) && t.length) return t.filter(x => x && x.id).map(x => ({...x, messages: cleanMessages(x.messages), title: x.title || makeTitle(x.messages)}));
+  } catch {}
+  let old = [];
+  try { old = cleanMessages(JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')); } catch {}
+  const now = Date.now();
+  const first = { id: 't' + now, title: makeTitle(old), created: now, updated: now, messages: old };
+  localStorage.setItem(THREADS_KEY, JSON.stringify([first]));
+  localStorage.setItem(CURRENT_THREAD_KEY, first.id);
+  return [first];
+}
+function saveThreads(threads) { localStorage.setItem(THREADS_KEY, JSON.stringify(threads.slice(0, 50))); }
+function currentThread() {
+  const threads = loadThreads();
+  const id = localStorage.getItem(CURRENT_THREAD_KEY);
+  return threads.find(t => t.id === id) || threads[0];
+}
+function loadHistory() { return cleanMessages(currentThread().messages); }
 function saveHistory(h) {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-40)));
+  const threads = loadThreads();
+  const cur = threads.find(t => t.id === currentThread().id) || threads[0];
+  cur.messages = cleanMessages(h);
+  cur.updated = Date.now();
+  if (!cur.title || cur.title === '新しいスレ') cur.title = makeTitle(cur.messages);
+  threads.sort((a, b) => b.updated - a.updated);
+  saveThreads(threads);
+  localStorage.setItem(CURRENT_THREAD_KEY, cur.id);
+  renderThreadList();
+}
+function renderThreadList() {
+  const list = $('threadList');
+  if (!list) return;
+  const curId = currentThread().id;
+  list.innerHTML = '';
+  for (const t of loadThreads()) {
+    const row = document.createElement('div');
+    row.className = 'threadItem' + (t.id === curId ? ' active' : '');
+    const title = document.createElement('button');
+    title.className = 'threadTitle';
+    title.textContent = t.title || makeTitle(t.messages);
+    title.title = 'このスレを開く';
+    title.addEventListener('click', () => switchThread(t.id));
+    const del = document.createElement('button');
+    del.className = 'threadDel';
+    del.textContent = '×';
+    del.title = 'このスレを削除';
+    del.setAttribute('aria-label', 'このスレを削除');
+    del.addEventListener('click', () => deleteThread(t.id));
+    row.append(title, del);
+    list.appendChild(row);
+  }
+}
+function switchThread(id) {
+  localStorage.setItem(CURRENT_THREAD_KEY, id);
+  renderHistory();
+  renderThreadList();
+  setDrawer(false);
+}
+function newThread() {
+  const threads = loadThreads();
+  const now = Date.now();
+  const t = { id: 't' + now, title: '新しいスレ', created: now, updated: now, messages: [] };
+  threads.unshift(t);
+  saveThreads(threads);
+  switchThread(t.id);
+}
+function deleteThread(id) {
+  let threads = loadThreads().filter(t => t.id !== id);
+  if (!threads.length) {
+    const now = Date.now();
+    threads = [{ id: 't' + now, title: '新しいスレ', created: now, updated: now, messages: [] }];
+  }
+  saveThreads(threads);
+  if (localStorage.getItem(CURRENT_THREAD_KEY) === id) localStorage.setItem(CURRENT_THREAD_KEY, threads[0].id);
+  renderHistory();
+  renderThreadList();
 }
 function stripBrackets(t) {
   return t.trim().replace(/^「/, '').replace(/」$/, '').trim();
@@ -570,12 +668,12 @@ async function generate(prompt, maxNew = 0) {
   if (!ids.length) ids = [spEnc.encode('こ')[0] ?? 0];
   const chat = $('chat');
   const userMsg = document.createElement('div');
-  userMsg.className = 'msg user';
+  userMsg.className = 'msg restored user';
   userMsg.innerHTML = '<div class="bubble"></div>';
   userMsg.querySelector('.bubble').textContent = prompt;
   chat.appendChild(userMsg);
   const aiMsg = document.createElement('div');
-  aiMsg.className = 'msg ai';
+  aiMsg.className = 'msg restored ai';
   aiMsg.innerHTML = '<img class="avatar" src="saaya.png" alt=""><div class="bubble"><span class="loadingText">考え中</span><span class="typing"><span></span><span></span><span></span></span></div>';
   chat.appendChild(aiMsg);
   const out = aiMsg.querySelector('.bubble');
@@ -713,9 +811,11 @@ new Image().src = 'saaya-blink.png';
 refreshName();
 refreshTaught();
 renderHistory();
+renderThreadList();
+$('newThreadBtn').addEventListener('click', newThread);
+$('newThreadTopBtn').addEventListener('click', newThread);
 $('clearHistoryBtn').addEventListener('click', () => {
-  localStorage.removeItem(HISTORY_KEY);
-  renderHistory();
+  deleteThread(currentThread().id);
 });
 init().catch(e => $('out').textContent = '読み込みエラー: ' + e.message);
 </script>
