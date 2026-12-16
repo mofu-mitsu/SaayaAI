@@ -280,6 +280,39 @@
   .modeBtn:hover:not(:disabled) { transform: none; box-shadow: none; }
   .modeBtn.active { background: #fff; color: var(--accent-strong); border-color: transparent;
     box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
+
+  /* learning mode: compact submit buttons + collapsed taught-words history 2026-12-16 */
+  #learnArea .row { align-items: flex-end; }
+  #learnArea .teachSubmit {
+    flex: 0 0 auto; align-self: flex-end; margin-left: auto;
+    height: 44px; min-height: 44px; padding: .45em 1.4em;
+  }
+  .taughtHistory { margin-top: 1em; }
+  .taughtHistory > summary {
+    display: flex; align-items: center; justify-content: space-between; gap: .7em;
+    min-height: 44px; padding: .45em 1em; cursor: pointer; list-style: none;
+    color: var(--accent-strong); background: color-mix(in srgb, var(--accent-soft) 72%, #fff);
+    border: 1px solid var(--accent-border); border-radius: 999px; font-weight: bold;
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .taughtHistory > summary::-webkit-details-marker { display: none; }
+  .taughtHistory > summary::after {
+    content: "›"; flex: none; font-size: 1.25em; line-height: 1;
+    transition: transform .15s;
+  }
+  .taughtHistory[open] > summary::after { transform: rotate(90deg); }
+  .taughtHistoryLabel { flex: 1; }
+  .taughtCount {
+    flex: none; min-width: 3.2em; padding: .08em .55em; text-align: center;
+    color: var(--accent-strong); background: #fff; border: 1px solid var(--accent-border);
+    border-radius: 999px; font-size: .88em;
+  }
+  .taughtHistoryBody {
+    margin-top: .55em; padding: .8em 1em; text-align: left;
+    background: rgba(255,255,255,.75); border: 1px solid var(--accent-soft);
+    border-radius: 16px;
+  }
+  #taughtList { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -312,21 +345,26 @@
   </div>
   </div>
   <div id="learnArea" hidden>
+  <details class="taughtHistory" id="taughtHistory">
+    <summary><span class="taughtHistoryLabel">教えた言葉の履歴</span><span class="taughtCount" id="taughtCount">0件</span></summary>
+    <div class="taughtHistoryBody">
+      <p class="note" id="taughtList">まだ教えた言葉はありません。</p>
+    </div>
+  </details>
   <details class="card" open>
     <summary>言葉を教える</summary>
     <p>教えた言葉は、このブラウザではすぐに使われます。あわせて「教材箱」へ送られ、確認したものは次回の学習で本当に覚えます。</p>
     <div class="row">
       <textarea id="teach" rows="3" placeholder="例：ねこはまるい。&#10;まるいねこはかわいい。" maxlength="200"></textarea>
-      <button id="teachBtn">教える</button>
+      <button class="teachSubmit" id="teachBtn">教える</button>
     </div>
-    <p class="note" id="taughtList"></p>
   </details>
   <details class="card">
     <summary>言葉の意味を教える</summary>
     <div class="row">
       <input type="text" id="teachWord" placeholder="言葉（例：ねこ）" maxlength="50">
       <textarea id="teachMean" rows="2" placeholder="意味（例：まるい動物）" maxlength="100"></textarea>
-      <button id="teachMeanBtn">教える</button>
+      <button class="teachSubmit" id="teachMeanBtn">教える</button>
     </div>
   </details>
   <details class="card">
@@ -335,7 +373,7 @@
     <div class="row">
       <input type="text" id="teachQ" placeholder="言われたら（例：こんにちは）" maxlength="100">
       <textarea id="teachA" rows="2" placeholder="こう返す（例：こんにちは！）" maxlength="100"></textarea>
-      <button id="teachPairBtn">教える</button>
+      <button class="teachSubmit" id="teachPairBtn">教える</button>
     </div>
   </details>
   </div>
@@ -937,8 +975,13 @@ $('prompt').addEventListener('input', () => {
   t.style.height = t.scrollHeight + 'px';
 });
 function refreshTaught() {
-  const t = taughtText();
-  $('taughtList').textContent = t ? '教えた言葉：' + t.split('\n').join(' ／ ') : '';
+  let list = [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem('tiny-ai-taught') || '[]');
+    if (Array.isArray(parsed)) list = parsed.filter(x => typeof x === 'string');
+  } catch (e) { /* 壊れた履歴は空として表示する */ }
+  $('taughtCount').textContent = list.length + '件';
+  $('taughtList').textContent = list.length ? list.join(' ／ ') : 'まだ教えた言葉はありません。';
 }
 async function sendToBox(text) {
   if (!GAS_URL) return;
