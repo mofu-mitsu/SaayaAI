@@ -339,10 +339,6 @@
     <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>メモリ<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary>
     <p class="desc">覚えてほしいことを書いてね。話すときにメモとして渡します。</p>
     <div class="nameRow">
-      <button id="googleLoginBtn">Googleでログイン</button>
-      <span id="loginShow">ログインするとメモリがアカウントに保存されます</span>
-    </div>
-    <div class="nameRow">
       <textarea id="memoryInput" rows="3" maxlength="60" placeholder="例：猫が好き&#10;パンも好き"></textarea>
       <button id="memoryAddBtn">覚える</button>
     </div>
@@ -1008,9 +1004,7 @@ async function refreshLogin() {
   if (!sb) return;
   const { data } = await sb.auth.getSession();
   sbUser = data.session ? data.session.user : null;
-  $('googleLoginBtn').textContent = sbUser ? 'ログアウト' : 'Googleでログイン';
   $('googleLoginBtn2').textContent = sbUser ? 'ログアウト' : 'Googleでログイン';
-  $('loginShow').textContent = sbUser ? (sbUser.email || 'ログイン中') : 'ログインするとメモリがアカウントに保存されます';
   $('loginShow2').textContent = sbUser ? (sbUser.email || 'ログイン中') : '';
   const av = sbUser && sbUser.user_metadata && (sbUser.user_metadata.avatar_url || sbUser.user_metadata.picture);
   $('userAvatar').hidden = !av; if (av) $('userAvatar').src = av;
@@ -1021,7 +1015,6 @@ const onLoginClick = async () => {
   if (sbUser) { await sb.auth.signOut(); refreshLogin(); return; }
   await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
 };
-$('googleLoginBtn').addEventListener('click', onLoginClick);
 $('googleLoginBtn2').addEventListener('click', onLoginClick);
 if (sb) { sb.auth.onAuthStateChange(() => refreshLogin()); refreshLogin(); }
 $('threadSearch').addEventListener('input', renderThreadList);
