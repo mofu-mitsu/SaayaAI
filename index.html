@@ -237,6 +237,21 @@
   .meter i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#f9a8d4,#db2777); transition:width .4s; }
   .meter.energy i { background:linear-gradient(90deg,#fde68a,#f59e0b); }
   .meter.bond i { background:linear-gradient(90deg,#c4b5fd,#db2777); }
+
+  body { --accent:#db2777; --accent-soft:#fce7f3; --accent-border:#f9a8d4; }
+  body.bg-mint { --accent:#059669; --accent-soft:#d1fae5; --accent-border:#6ee7b7; }
+  body.bg-lavender { --accent:#7c3aed; --accent-soft:#ede9fe; --accent-border:#c4b5fd; }
+  body.bg-sky { --accent:#0284c7; --accent-soft:#e0f2fe; --accent-border:#7dd3fc; }
+  body.bg-plain { --accent:#db2777; --accent-soft:#fce7f3; --accent-border:#f9a8d4; }
+  #drawer h2 svg, .drawerSection > summary svg, .statusRow b, .moodShow { color: var(--accent) !important; }
+  #newThreadBtn, .threadItem.active { background: var(--accent-soft) !important; }
+  .threadSearch, #drawer input, #drawer textarea, .memoryItem, .statusCard, .moodShow { border-color: var(--accent-border) !important; }
+  .meter { background: var(--accent-soft); }
+  .meter i { background: linear-gradient(90deg, var(--accent-border), var(--accent)); }
+  .bgChoices button { border-color: var(--accent-border); }
+  .bgChoices button.active { border-color: var(--accent); outline-color: var(--accent-soft); }
+  #menuBtn, #newThreadTopBtn { border-color: var(--accent-border); }
+  .threadSearch { color: var(--accent); }
 </style>
 </head>
 <body>
