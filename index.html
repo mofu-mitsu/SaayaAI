@@ -199,6 +199,17 @@
   .threadSearch { display: flex; align-items: center; gap: .5em; background: #fff; border: 1px solid #f9a8d4; border-radius: 999px; padding: .55em .9em; margin: .6em 0; color: #b76b8d; }
   .threadSearch input { border: none !important; outline: none; flex: 1; min-width: 0; background: transparent; font: inherit; color: #5b3a4a; padding: 0 !important; }
   .threadSnippet { display: block; font-size: .82em; color: #9a6b7f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .15em; }
+
+  .drawerSection { margin-top: .4em; }
+  .drawerSection > summary { display: flex; align-items: center; gap: .45em; font-size: 1.05em; font-weight: bold; color: #5b3a4a; padding: .7em .2em; cursor: pointer; list-style: none; }
+  .drawerSection > summary::-webkit-details-marker { display: none; }
+  .drawerSection > summary svg { color: #db2777; flex: none; }
+  .drawerSection > summary .chev { margin-left: auto; color: #b76b8d; transition: transform .15s; }
+  .drawerSection[open] > summary .chev { transform: rotate(90deg); }
+
+  .memoryItem { display: flex; align-items: center; gap: .5em; background: #fff; border: 1px solid #fbcfe8; border-radius: 12px; padding: .55em .8em; margin: .35em 0; }
+  .memoryItem span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .memoryItem button { background: transparent; border: none; color: #b76b8d; box-shadow: none; padding: .2em; }
 </style>
 </head>
 <body>
@@ -266,10 +277,11 @@
   </button>
   <div id="drawer" hidden>
     <button id="drawerClose" aria-label="閉じる">×</button>
-    <h2><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>ステータス</h2>
+    <details class="drawerSection">
+    <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>ステータス</h2>
     <p id="moodDetail" class="desc"></p>
     <p id="bondDetail" class="desc"></p>
-    <h2><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>設定</h2>
+    <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>設定<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary>
     <div class="nameRow">
       <label for="userName">あなたの名前</label>
       <input type="text" id="userName" maxlength="20" placeholder="あなた">
@@ -287,6 +299,16 @@
       <button id="clearHistoryBtn">このスレを消す</button>
       <span>この端末の中だけに保存されます</span>
     </div>
+    </details>
+    <details class="drawerSection">
+    <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>メモリ<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary>
+    <p class="desc">覚えてほしいことを書いてね。話すときにメモとして渡します。</p>
+    <div class="nameRow">
+      <input type="text" id="memoryInput" maxlength="60" placeholder="例：猫が好き">
+      <button id="memoryAddBtn">覚える</button>
+    </div>
+    <div id="memoryList"></div>
+    </details>
     <h2><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>スレ</h2>
     <button id="newThreadBtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>新しいスレ</button>
     <label class="threadSearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="threadSearch" type="search" placeholder="スレを検索"></label>
@@ -708,7 +730,8 @@ async function generate(prompt, maxNew = 0) {
   const moodNote = '（' + moodLabel() + '）\n';
   const hour = new Date().getHours();
   const timeBand = hour < 5 ? '深夜' : hour < 10 ? '朝' : hour < 16 ? '昼' : hour < 19 ? '夕方' : '夜';
-  const nameMemo = '（メモ：今は' + hour + '時ごろ（' + timeBand + '）、相手の名前は' + userName + '、わたしの名前は' + aiName + '）\n';
+  const memories = loadMemories().join('、').slice(0, 120);
+  const nameMemo = '（メモ：今は' + hour + '時ごろ（' + timeBand + '）、相手の名前は' + userName + '、わたしの名前は' + aiName + (memories ? '、覚えてること：' + memories : '') + '）\n';
   const context = nameMemo + (taught ? taught + '\n' : '') + historyContext(userName) + userName + '「' + prompt + '」\n';
   let ids = spEnc.encode(context);
   if (!ids.length) ids = [spEnc.encode('こ')[0] ?? 0];
@@ -860,6 +883,26 @@ renderHistory();
 renderThreadList();
 $('newThreadBtn').addEventListener('click', newThread);
 $('newThreadTopBtn').addEventListener('click', newThread);
+
+const loadMemories = () => { try { return JSON.parse(localStorage.getItem('tiny-ai-memories') || '[]').filter(x => typeof x === 'string'); } catch { return []; } };
+const saveMemories = list => localStorage.setItem('tiny-ai-memories', JSON.stringify(list.slice(0, 20)));
+function renderMemories() {
+  const box = $('memoryList'); box.innerHTML = '';
+  loadMemories().forEach((text, i) => {
+    const row = document.createElement('div'); row.className = 'memoryItem';
+    const span = document.createElement('span'); span.textContent = text;
+    const del = document.createElement('button'); del.setAttribute('aria-label', '忘れる');
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+    del.addEventListener('click', () => { const list = loadMemories(); list.splice(i, 1); saveMemories(list); renderMemories(); });
+    row.append(span, del); box.appendChild(row);
+  });
+}
+$('memoryAddBtn').addEventListener('click', () => {
+  const text = $('memoryInput').value.trim(); if (!text) return;
+  const list = loadMemories(); if (!list.includes(text)) list.push(text);
+  saveMemories(list); $('memoryInput').value = ''; renderMemories();
+});
+renderMemories();
 $('threadSearch').addEventListener('input', renderThreadList);
 $('clearHistoryBtn').addEventListener('click', () => {
   deleteThread(currentThread().id);
