@@ -285,7 +285,9 @@
   #learnArea .row { align-items: flex-end; }
   #learnArea .teachSubmit {
     flex: 0 0 auto; align-self: flex-end; margin-left: auto;
-    height: 44px; min-height: 44px; padding: .45em 1.4em;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; min-width: 48px; min-height: 48px;
+    padding: 0; border-radius: 50%;
   }
   .taughtHistory { margin-top: 1em; }
   .taughtHistory > summary {
@@ -356,7 +358,7 @@
     <p>教えた言葉は、このブラウザではすぐに使われます。あわせて「教材箱」へ送られ、確認したものは次回の学習で本当に覚えます。</p>
     <div class="row">
       <textarea id="teach" rows="3" placeholder="例：ねこはまるい。&#10;まるいねこはかわいい。" maxlength="200"></textarea>
-      <button class="teachSubmit" id="teachBtn">教える</button>
+      <button class="teachSubmit" id="teachBtn" aria-label="教える" title="教える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
     </div>
   </details>
   <details class="card">
@@ -364,7 +366,7 @@
     <div class="row">
       <input type="text" id="teachWord" placeholder="言葉（例：ねこ）" maxlength="50">
       <textarea id="teachMean" rows="2" placeholder="意味（例：まるい動物）" maxlength="100"></textarea>
-      <button class="teachSubmit" id="teachMeanBtn">教える</button>
+      <button class="teachSubmit" id="teachMeanBtn" aria-label="教える" title="教える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
     </div>
   </details>
   <details class="card">
@@ -373,7 +375,7 @@
     <div class="row">
       <input type="text" id="teachQ" placeholder="言われたら（例：こんにちは）" maxlength="100">
       <textarea id="teachA" rows="2" placeholder="こう返す（例：こんにちは！）" maxlength="100"></textarea>
-      <button class="teachSubmit" id="teachPairBtn">教える</button>
+      <button class="teachSubmit" id="teachPairBtn" aria-label="教える" title="教える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
     </div>
   </details>
   </div>
