@@ -790,7 +790,7 @@ function excludedReplies() {
   try { const a = JSON.parse(localStorage.getItem('tiny-ai-excluded')); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 function historyContext(userName, prompt, hour) {
-  let turns = []; // v18検証: 履歴を渡すと1ターン遅れが増えるため文脈はメモ+直前の発話のみ（表示履歴は残る）
+  let turns = loadHistory().slice(-2); // v20: 直前1往復だけ文脈に渡す
   const excluded = excludedReplies();
   const greetings = hour < 10 ? ['こんばんは', 'こんにちは'] : hour < 17 ? ['こんばんは', 'おはよう'] : ['おはよう', 'こんにちは'];
   // 外す返答は消さず「そっか」に置き換える（相手→さあやの交互形式を崩さないため）
