@@ -264,6 +264,20 @@
   #drawerClose { width: 44px; height: 44px; min-height: 44px; }
   .memoryItem button { width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none;
     display: inline-flex; align-items: center; justify-content: center; }
+
+  /* mode segment above composer (Gemini-inspired, SaayaAI colors) 2026-12-16 */
+  .composer { position: sticky; bottom: .8em; z-index: 20; display: flex; flex-direction: column;
+    align-items: flex-start; gap: .45em; margin-top: 1em; }
+  .composer .talkBar { position: static; width: 100%; margin-top: 0; }
+  .modes { display: inline-flex; gap: 2px; margin: 0; padding: 4px;
+    background: color-mix(in srgb, var(--accent-soft) 72%, #fff);
+    border: 1px solid var(--accent-border); border-radius: 999px;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .modeBtn { background: transparent; color: var(--accent-strong); border: none; box-shadow: none;
+    min-height: 44px; padding: .45em 1.15em; font-size: .95em; border-radius: 999px; }
+  .modeBtn:hover:not(:disabled) { transform: none; box-shadow: none; }
+  .modeBtn.active { background: #fff; color: var(--accent-strong); border-color: transparent;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
 </style>
 </head>
 <body>
@@ -276,10 +290,6 @@
 </div>
 <header>
   <h1 class="logoH"><img class="logo" src="logo.png" alt="SaayaAI 〜みんなで育てるAI〜"></h1>
-  <div class="modes" role="tablist" aria-label="モード">
-    <button class="modeBtn" data-mode="chat">チャットモード</button>
-    <button class="modeBtn" data-mode="learn">学習モード</button>
-  </div>
   <div class="heroRow">
     <img id="saaya" src="saaya.png" alt="SaayaAI">
     <p id="moodShow" class="moodShow"></p>
@@ -289,9 +299,15 @@
   <div id="chatArea">
   <div id="chat"><div class="msg ai"><img class="avatar" src="saaya.png" alt=""><div class="bubble" id="out">モデルを読み込んでいます…</div></div></div>
   </div>
+  <div class="composer">
+  <div class="modes" role="tablist" aria-label="モード">
+    <button class="modeBtn" data-mode="chat" aria-label="チャットモード">チャット</button>
+    <button class="modeBtn" data-mode="learn" aria-label="学習モード">学習</button>
+  </div>
   <div class="talkBar">
     <textarea id="prompt" rows="1" maxlength="200" placeholder="入力する…" enterkeyhint="enter"></textarea>
     <button id="go" disabled aria-label="送信" title="送信"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+  </div>
   </div>
   <div id="learnArea" hidden>
   <details class="card" open>
