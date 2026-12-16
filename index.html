@@ -222,6 +222,13 @@
   .bgChoices { display:flex; gap:.45em; flex-wrap:wrap; margin:.4em 0; }
   .bgChoices button { width:40px; height:40px; border-radius:50%; border:2px solid #f9a8d4; box-shadow:none; padding:0; }
   .bgChoices button.active { border-color:#db2777; outline:2px solid #fbcfe8; }
+
+  header { padding-top: .4em; }
+  .logo { max-height: 64px; width: auto; }
+  #saaya { max-height: 90px; width: auto; }
+  .moodShow { display:inline-block; background:rgba(255,255,255,.85); border:1px solid #f9a8d4; border-radius:999px; padding:.25em 1em; }
+  textarea { font: inherit; border: 1px solid #f9a8d4; border-radius: 12px; padding: .6em .8em; flex: 1 1 160px; min-width: 0; resize: vertical; background:#fff; color:#5b3a4a; }
+  .memoryItem span { white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -240,7 +247,6 @@
   </div>
   <img id="saaya" src="saaya.png" alt="SaayaAI">
   <p id="moodShow" class="moodShow"></p>
-  <p class="desc">約91万字の文章でゼロから育てた小さいTransformerです。予防線も説教も知らない、ドクダミじゃないAI。あなたのブラウザの中で動いています。</p>
 </header>
 <main>
   <div id="chatArea">
@@ -255,7 +261,7 @@
     <summary>言葉を教える</summary>
     <p>教えた言葉は、このブラウザではすぐに使われます。あわせて「教材箱」へ送られ、確認したものは次回の学習で本当に覚えます。</p>
     <div class="row">
-      <input type="text" id="teach" placeholder="例：ねこはまるい。まるいねこはかわいい。" maxlength="200">
+      <textarea id="teach" rows="3" placeholder="例：ねこはまるい。&#10;まるいねこはかわいい。" maxlength="200"></textarea>
       <button id="teachBtn">教える</button>
     </div>
     <p class="note" id="taughtList"></p>
@@ -264,7 +270,7 @@
     <summary>言葉の意味を教える</summary>
     <div class="row">
       <input type="text" id="teachWord" placeholder="言葉（例：ねこ）" maxlength="50">
-      <input type="text" id="teachMean" placeholder="意味（例：まるい動物）" maxlength="100">
+      <textarea id="teachMean" rows="2" placeholder="意味（例：まるい動物）" maxlength="100"></textarea>
       <button id="teachMeanBtn">教える</button>
     </div>
   </details>
@@ -273,7 +279,7 @@
     <p>「こう言われたら、こう返す」も教えられます。</p>
     <div class="row">
       <input type="text" id="teachQ" placeholder="言われたら（例：こんにちは）" maxlength="100">
-      <input type="text" id="teachA" placeholder="こう返す（例：こんにちは！）" maxlength="100">
+      <textarea id="teachA" rows="2" placeholder="こう返す（例：こんにちは！）" maxlength="100"></textarea>
       <button id="teachPairBtn">教える</button>
     </div>
   </details>
@@ -336,7 +342,7 @@
       <span id="loginShow">ログインするとメモリがアカウントに保存されます</span>
     </div>
     <div class="nameRow">
-      <input type="text" id="memoryInput" maxlength="60" placeholder="例：猫が好き">
+      <textarea id="memoryInput" rows="3" maxlength="60" placeholder="例：猫が好き&#10;パンも好き"></textarea>
       <button id="memoryAddBtn">覚える</button>
     </div>
     <div id="memoryList"></div>
@@ -798,7 +804,7 @@ async function generate(prompt, maxNew = 0) {
   const moodNote = '（' + moodLabel() + '）\n';
   const hour = new Date().getHours();
   const timeBand = hour < 5 ? '深夜' : hour < 10 ? '朝' : hour < 16 ? '昼' : hour < 19 ? '夕方' : '夜';
-  const memories = loadMemories().join('、').slice(0, 120);
+  const memories = loadMemories().join('、').replace(/\n+/g, '、').slice(0, 120);
   const nameMemo = '（メモ：今は' + hour + '時ごろ（' + timeBand + '）、相手の名前は' + userName + '、わたしの名前は' + aiName + (memories ? '、覚えてること：' + memories : '') + '）\n';
   const context = nameMemo + (taught ? taught + '\n' : '') + historyContext(userName, prompt, hour) + userName + '「' + prompt + '」\n';
   let ids = spEnc.encode(context);
