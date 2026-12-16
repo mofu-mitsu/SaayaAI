@@ -15,10 +15,11 @@
   * { box-sizing: border-box; }
   body {
     font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", sans-serif;
-    max-width: 680px; margin: 0 auto; padding: .9em 1em 3em; line-height: 1.7;
+    max-width: 680px; margin: 0 auto; padding: .9em 1em calc(.8em + env(safe-area-inset-bottom)); line-height: 1.7;
+    display: flex; flex-direction: column;
     color: #5b3a4a; text-align: center;
     background: linear-gradient(180deg, #fdf2f8 0%, var(--accent-soft) 45%, #ede9fe 100%);
-    min-height: 100vh;
+    min-height: 100vh; min-height: 100dvh;
   }
   h1 {
     font-size: 2.6em; margin: .2em 0 0; letter-spacing: .04em;
@@ -83,7 +84,8 @@
   .nameRow { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; justify-content: center; margin: 1em 0; }
   .nameRow label { font-weight: bold; color: var(--accent); }
   .nameRow input { flex: 1 1 180px; max-width: 260px; }
-  main { text-align: left; }
+  main { text-align: left; flex: 1; display: flex; flex-direction: column; width: 100%; }
+  #chatArea { flex: 1 0 auto; }
   .talkBar {
     position: sticky; bottom: .8em; display: flex; gap: .5em; margin-top: 1em;
     background: rgba(255,255,255,.85); backdrop-filter: blur(6px);
@@ -266,7 +268,7 @@
     display: inline-flex; align-items: center; justify-content: center; }
 
   /* mode segment above composer (Gemini-inspired, SaayaAI colors) 2026-12-16 */
-  .composer { position: sticky; bottom: .8em; z-index: 20; display: flex; flex-direction: column;
+  .composer { position: sticky; bottom: calc(.8em + env(safe-area-inset-bottom)); z-index: 20; display: flex; flex-direction: column;
     align-items: flex-start; gap: .45em; margin-top: 1em; }
   .composer .talkBar { position: static; width: 100%; margin-top: 0; }
   .modes { display: inline-flex; gap: 2px; margin: 0; padding: 4px;
@@ -337,7 +339,6 @@
     </div>
   </details>
   </div>
-  <p class="note">生成はサブワード単位。文の続きを書くAIなので、質問に答えるというより「続きを紡ぐ」感じです。</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
