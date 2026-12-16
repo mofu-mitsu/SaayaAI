@@ -302,6 +302,12 @@
     <details class="drawerSection">
     <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>設定<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary>
     <div class="nameRow">
+      <label>アカウント</label>
+      <img id="userAvatar" alt="" hidden style="width:36px;height:36px;border-radius:50%;object-fit:cover">
+      <button id="googleLoginBtn2">Googleでログイン</button>
+      <span id="loginShow2"></span>
+    </div>
+    <div class="nameRow">
       <label for="userName">あなたの名前</label>
       <input type="text" id="userName" maxlength="20" placeholder="あなた">
       <button id="userNameBtn">決定</button>
@@ -312,11 +318,6 @@
       <input type="text" id="aiName" maxlength="20" placeholder="名前をつけてあげてね">
       <button id="nameBtn">決定</button>
       <span id="nameShow"></span>
-    </div>
-    <div class="nameRow">
-      <label>アカウント</label>
-      <button id="googleLoginBtn2">Googleでログイン</button>
-      <span id="loginShow2"></span>
     </div>
     <div class="nameRow">
       <label>背景</label>
@@ -1011,6 +1012,8 @@ async function refreshLogin() {
   $('googleLoginBtn2').textContent = sbUser ? 'ログアウト' : 'Googleでログイン';
   $('loginShow').textContent = sbUser ? (sbUser.email || 'ログイン中') : 'ログインするとメモリがアカウントに保存されます';
   $('loginShow2').textContent = sbUser ? (sbUser.email || 'ログイン中') : '';
+  const av = sbUser && sbUser.user_metadata && (sbUser.user_metadata.avatar_url || sbUser.user_metadata.picture);
+  $('userAvatar').hidden = !av; if (av) $('userAvatar').src = av;
   if (sbUser) syncMemoriesFromCloud();
 }
 const onLoginClick = async () => {
