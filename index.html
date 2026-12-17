@@ -835,9 +835,7 @@ function deleteThread(id) {
   renderHistory();
   renderThreadList();
 }
-function stripBrackets(t) {
-  return t.trim().replace(/^「/, '').replace(/」$/, '').trim();
-}
+function stripBrackets(t) { let s = t.trim(); const leak = s.match(/^「?[^「]*[)）]\s*「([\s\S]*)$/); if (leak) s = '「' + leak[1]; return s.replace(/^「/, '').replace(/」$/, '').trim(); }
 function renderHistory() {
   const chat = $('chat');
   chat.querySelectorAll('.msg.restored').forEach(el => el.remove());
