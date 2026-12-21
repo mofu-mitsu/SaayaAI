@@ -1216,8 +1216,9 @@ function decorate(){
   var known={}; th.messages.forEach(function(m){if(m.role==='ai')known[String(m.text||'').trim()]=1;});
   document.querySelectorAll('#chat .msg.ai .bubble').forEach(function(b){
     var msgEl=b.closest('.msg'); if(!msgEl||msgEl.querySelector('.saaya-edit-btn')) return;
-    var row=msgEl.querySelector('.feedback'); if(!row) return;
+    
     var txt=bubbleText(b); if(!txt||!known[txt]) return;
+    var row=msgEl.querySelector('.feedback'); if(!row){var idx=findIndex(b,txt,th.messages);var prev=idx>0?String(th.messages[idx-1].text||''):'';try{addFeedback(msgEl,prev,txt);}catch(e){}row=msgEl.querySelector('.feedback');if(!row)return;}
     var btn=document.createElement('button'); btn.type='button'; btn.className='saaya-edit-btn';
     btn.title='編集'; btn.setAttribute('aria-label','編集');
     btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
