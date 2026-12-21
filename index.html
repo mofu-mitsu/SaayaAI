@@ -1221,7 +1221,7 @@ function decorate(){
     row.style.cssText='margin-top:6px;text-align:right';
     var btn=document.createElement('button'); btn.type='button'; btn.className='saaya-edit-btn';
     btn.textContent='✏️ 編集';
-    btn.style.cssText='font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';
+    btn.style.cssText='font-size:13px!important;color:#333!important;width:auto!important;height:auto!important;min-width:64px!important;line-height:1.4!important;padding:4px 12px!important;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';
     btn.onclick=function(){startEdit(b);};
     row.appendChild(btn); b.appendChild(row);
   });
@@ -1246,7 +1246,7 @@ function startEdit(b){
   ta.style.cssText='width:100%;box-sizing:border-box;font-size:14px;padding:8px;border-radius:8px;border:1px solid #bbb';
   var save=document.createElement('button'); save.type='button'; save.textContent='保存';
   var cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='キャンセル';
-  [save,cancel].forEach(function(x){x.style.cssText='font-size:13px;padding:4px 14px;margin:6px 6px 0 0;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';});
+  [save,cancel].forEach(function(x){x.style.cssText='font-size:13px!important;color:#333!important;width:auto!important;height:auto!important;padding:4px 14px!important;margin:6px 6px 0 0;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';});
   cancel.onclick=function(){box.remove();};
   save.onclick=function(){
     var text=ta.value.trim(); if(!text){alert('空にはできません');return;}
