@@ -4,15 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SaayaAI — みんなで育てるAI</title>
+<meta name="description" content="約91万字の文章でゼロから育てた、ドクダミじゃない小さいAI。言葉を教えると覚えていきます。">
+<link rel="canonical" href="https://mofu-mitsu.github.io/SaayaAI/">
+<meta name="robots" content="index,follow">
+<meta property="og:url" content="https://mofu-mitsu.github.io/SaayaAI/">
 <meta property="og:title" content="SaayaAI 〜みんなで育てるAI〜">
 <meta property="og:description" content="約91万字の文章でゼロから育てた、ドクダミじゃない小さいAI。言葉を教えると覚えていきます。">
-<meta property="og:image" content="ogp.jpg">
+<meta property="og:image" content="https://mofu-mitsu.github.io/SaayaAI/ogp.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon.png">
 
+<!-- Google Analytics ※みつきが全ページに貼った魂のタグ -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GNTX973GET"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GNTX973GET');
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"SaayaAI","url":"https://mofu-mitsu.github.io/SaayaAI/","description":"約91万字の文章でゼロから育てた、ドクダミじゃない小さいAI。言葉を教えると覚えていきます。","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","inLanguage":"ja","author":{"@type":"Organization","name":"もふみつ工房","url":"https://mofu-mitsu.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://mofu-mitsu.github.io/"},{"@type":"ListItem","position":2,"name":"SaayaAI","item":"https://mofu-mitsu.github.io/SaayaAI/"}]}]}
+</script>
 <style>
-  * { box-sizing: border-box; }
+    * { box-sizing: border-box; }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 0.85rem; color: #888; margin: 0 0 16px; padding: 10px 20px; background: #fff; border: 1px solid #ffe4ec; border-radius: 999px; position: relative; z-index: 1; }
+  .breadcrumb a { color: #d65c7a; text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .breadcrumb .sep { color: #f7a8b8; }
   body {
     font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", sans-serif;
     max-width: 680px; margin: 0 auto; padding: .9em 1em calc(.8em + env(safe-area-inset-bottom)); line-height: 1.7;
@@ -335,6 +354,11 @@
 <svg class="star s2" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L78 93 L50 72 L22 93 L32 59 L4 38 L39 38 Z" fill="#fbcfe8"/></svg>
 <svg class="star s3" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L78 93 L50 72 L22 93 L32 59 L4 38 L39 38 Z" fill="#ddd6fe"/></svg>
 </div>
+<nav class="breadcrumb" aria-label="パンくずリスト">
+  <a href="https://mofu-mitsu.github.io/">ホーム</a>
+  <span class="sep">›</span>
+  <span aria-current="page">SaayaAI</span>
+</nav>
 <header>
   <h1 class="logoH"><img class="logo" src="logo.png" alt="SaayaAI 〜みんなで育てるAI〜"></h1>
 <div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v29</div>
@@ -402,6 +426,7 @@
   <div id="drawer" hidden>
     <button id="drawerClose" aria-label="閉じる">×</button>
     <h2><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>ステータス</h2>
+    <p class="note"><a href="https://mofu-mitsu.github.io/">🏠 もふみつ工房トップへ</a></p>
     <div class="statusCard">
       <div class="statusRow"><span>今の気分</span><b id="moodLabelShow">ふつう</b></div>
       <div class="statusRow"><span>快</span><span id="valenceNum"></span></div>
