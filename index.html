@@ -337,6 +337,7 @@
 </div>
 <header>
   <h1 class="logoH"><img class="logo" src="logo.png" alt="SaayaAI 〜みんなで育てるAI〜"></h1>
+<div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v29</div>
   <div class="heroRow">
     <img id="saaya" src="saaya.png" alt="SaayaAI">
     <p id="moodShow" class="moodShow"></p>
@@ -1196,5 +1197,153 @@ $('clearHistoryBtn').addEventListener('click', () => {
 });
 init().catch(e => $('out').textContent = '読み込みエラー: ' + e.message);
 </script>
+
+<!-- saaya-v29: 回答編集 + スレ同期 -->
+<script>
+(function(){
+"use strict";
+var TK='tiny-ai-threads', CK='tiny-ai-current-thread';
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function threads(){var t=lsGet(TK,[]);return Array.isArray(t)?t:[];}
+function curId(){try{return String(localStorage.getItem(CK)||'').replace(/^"|"$/g,'');}catch(e){return '';}}
+function curThread(list){var id=curId();return list.find(function(t){return t.id===id;})||list[0]||null;}
+function saveList(list){try{saveThreads(list);}catch(e){lsSet(TK,list);}}
+/* ---- 回答編集 ---- */
+function bubbleText(b){var c=b.cloneNode(true);c.querySelectorAll('.fb-row,.saaya-edit-row,.saaya-edit-box').forEach(function(n){n.remove();});return c.textContent.trim();}
+function decorate(){
+  var th=curThread(threads()); if(!th||!th.messages) return;
+  var known={}; th.messages.forEach(function(m){if(m.role==='ai')known[String(m.text||'').trim()]=1;});
+  document.querySelectorAll('#chat .msg.ai .bubble').forEach(function(b){
+    if(b.querySelector('.saaya-edit-row')) return;
+    var txt=bubbleText(b); if(!txt||!known[txt]) return;
+    var row=document.createElement('div'); row.className='saaya-edit-row';
+    row.style.cssText='margin-top:6px;text-align:right';
+    var btn=document.createElement('button'); btn.type='button'; btn.className='saaya-edit-btn';
+    btn.textContent='✏️ 編集';
+    btn.style.cssText='font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';
+    btn.onclick=function(){startEdit(b);};
+    row.appendChild(btn); b.appendChild(row);
+  });
+}
+function findIndex(b,original,msgs){
+  var dom=Array.prototype.slice.call(document.querySelectorAll('#chat .msg'));
+  var msgEl=b.closest('.msg'); var pos=dom.indexOf(msgEl);
+  var idx=msgs.length-(dom.length-pos);
+  if(idx>=0&&idx<msgs.length&&msgs[idx].role==='ai'&&String(msgs[idx].text||'').trim()===original) return idx;
+  var occ=0, seen=false;
+  dom.forEach(function(el){ if(el===msgEl) seen=true; if(!seen&&el.classList.contains('ai')){var bb=el.querySelector('.bubble'); if(bb&&bubbleText(bb)===original) occ++;} });
+  var count=0;
+  for(var i=0;i<msgs.length;i++){ if(msgs[i].role==='ai'&&String(msgs[i].text||'').trim()===original){ if(count===occ) return i; count++; } }
+  for(var j=msgs.length-1;j>=0;j--){ if(msgs[j].role==='ai'&&String(msgs[j].text||'').trim()===original) return j; }
+  return -1;
+}
+function startEdit(b){
+  if(b.querySelector('.saaya-edit-box')) return;
+  var original=bubbleText(b);
+  var box=document.createElement('div'); box.className='saaya-edit-box'; box.style.cssText='margin-top:8px';
+  var ta=document.createElement('textarea'); ta.value=original; ta.rows=4;
+  ta.style.cssText='width:100%;box-sizing:border-box;font-size:14px;padding:8px;border-radius:8px;border:1px solid #bbb';
+  var save=document.createElement('button'); save.type='button'; save.textContent='保存';
+  var cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='キャンセル';
+  [save,cancel].forEach(function(x){x.style.cssText='font-size:13px;padding:4px 14px;margin:6px 6px 0 0;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';});
+  cancel.onclick=function(){box.remove();};
+  save.onclick=function(){
+    var text=ta.value.trim(); if(!text){alert('空にはできません');return;}
+    var list=threads(); var th=curThread(list); if(!th){alert('スレが見つかりません');return;}
+    var idx=findIndex(b,original,th.messages||[]);
+    if(idx<0){alert('この返答は履歴にないため編集できません');return;}
+    var prev=(idx>0&&th.messages[idx-1].role==='user')?String(th.messages[idx-1].text||''):'';
+    th.messages[idx].text=text; th.updated=Date.now();
+    saveList(list);
+    var node=null;
+    for(var i=0;i<b.childNodes.length;i++){if(b.childNodes[i].nodeType===3&&b.childNodes[i].textContent.trim()){node=b.childNodes[i];break;}}
+    if(node) node.textContent=text; else b.insertBefore(document.createTextNode(text),b.firstChild);
+    box.remove();
+    /* 教材として保存（学習モードと同じ保存先 tiny-ai-taught / teach 経由） */
+    var entry=prev?('「'+prev+'」\n「'+text+'」'):text;
+    try{ teach(entry); }catch(e){ var t=lsGet('tiny-ai-taught',[]); if(!Array.isArray(t))t=[]; t.push(entry); lsSet('tiny-ai-taught',t.slice(-200)); }
+    decorate();
+  };
+  box.appendChild(ta); box.appendChild(save); box.appendChild(cancel); b.appendChild(box); ta.focus();
+}
+/* ---- スレ同期 (Supabase saaya_threads) ---- */
+var syncing=false,lastUserId='',snapshot='',knownIds={};
+function client(){try{return sb||null;}catch(e){return null;}}
+async function currentUser(){
+  try{ if(typeof sbUser!=='undefined'&&sbUser) return sbUser; }catch(e){}
+  var c=client(); if(!c) return null;
+  try{var r=await c.auth.getUser(); return (r&&r.data)?r.data.user:null;}catch(e){return null;}
+}
+function rowsFor(user,list){
+  return list.filter(function(t){return t&&t.id;}).map(function(t){
+    return {user_id:user.id,thread_id:String(t.id),title:String(t.title||''),messages:Array.isArray(t.messages)?t.messages:[],updated_at:new Date(t.updated||Date.now()).toISOString()};
+  });
+}
+async function pushOnly(user){
+  var c=client(); if(!c||!user) return;
+  var list=threads(); var rows=rowsFor(user,list);
+  if(rows.length){
+    var r=await c.from('saaya_threads').upsert(rows,{onConflict:'user_id,thread_id'});
+    if(r.error){console.warn('saaya_threads upsert',r.error);return;}
+    rows.forEach(function(x){knownIds[x.thread_id]=1;});
+  }
+  var localIds={}; list.forEach(function(t){localIds[String(t.id)]=1;});
+  var missing=Object.keys(knownIds).filter(function(id){return !localIds[id];});
+  if(missing.length&&list.length){
+    var d=await c.from('saaya_threads').delete().eq('user_id',user.id).in('thread_id',missing);
+    if(!d.error) missing.forEach(function(id){delete knownIds[id];});
+  }
+}
+async function syncNow(){
+  if(syncing) return;
+  var c=client(); if(!c) return;
+  var user=await currentUser(); if(!user) return;
+  syncing=true;
+  try{
+    var r=await c.from('saaya_threads').select('thread_id,title,messages,updated_at').eq('user_id',user.id);
+    if(r.error){console.warn('saaya_threads select',r.error);return;}
+    var local=threads(); var byId={};
+    local.forEach(function(t){if(t&&t.id)byId[String(t.id)]=t;});
+    (r.data||[]).forEach(function(row){
+      knownIds[row.thread_id]=1;
+      var rt=Date.parse(row.updated_at)||0; var lt=byId[row.thread_id];
+      if(!lt||rt>(lt.updated||0)){
+        byId[row.thread_id]={id:row.thread_id,title:row.title||'',created:(lt&&lt.created)||rt,updated:rt,messages:Array.isArray(row.messages)?row.messages:[]};
+      }
+    });
+    var merged=Object.keys(byId).map(function(k){return byId[k];});
+    merged.sort(function(a,b){return (b.updated||0)-(a.updated||0);});
+    merged=merged.slice(0,50);
+    if(merged.length&&JSON.stringify(merged)!==JSON.stringify(local)){
+      saveList(merged);
+      if(!merged.some(function(t){return t.id===curId();})){
+        try{localStorage.setItem(CK,merged[0].id);}catch(e){}
+      }
+      try{renderThreadList();}catch(e){}
+      try{renderHistory();}catch(e){}
+      decorate();
+    }
+    snapshot=localStorage.getItem(TK)||'';
+    await pushOnly(user);
+  }catch(e){console.warn('saaya thread sync',e);}
+  finally{syncing=false;}
+}
+try{ snapshot=localStorage.getItem(TK)||''; }catch(e){}
+var chat=document.getElementById('chat');
+if(chat&&window.MutationObserver){ new MutationObserver(function(){decorate();}).observe(chat,{childList:true,subtree:true}); }
+decorate();
+setInterval(async function(){
+  decorate();
+  var user=await currentUser();
+  var uid=user?user.id:'';
+  if(uid&&uid!==lastUserId){ lastUserId=uid; syncNow(); return; }
+  lastUserId=uid;
+  var now=''; try{now=localStorage.getItem(TK)||'';}catch(e){}
+  if(user&&now!==snapshot){ snapshot=now; pushOnly(user); }
+},2000);
+})();
+</script>
+
 </body>
 </html>
