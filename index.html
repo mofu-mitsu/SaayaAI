@@ -1210,20 +1210,20 @@ function curId(){try{return String(localStorage.getItem(CK)||'').replace(/^"|"$/
 function curThread(list){var id=curId();return list.find(function(t){return t.id===id;})||list[0]||null;}
 function saveList(list){try{saveThreads(list);}catch(e){lsSet(TK,list);}}
 /* ---- 回答編集 ---- */
-function bubbleText(b){var c=b.cloneNode(true);c.querySelectorAll('.fb-row,.saaya-edit-row,.saaya-edit-box').forEach(function(n){n.remove();});return c.textContent.trim();}
+function bubbleText(b){var c=b.cloneNode(true);c.querySelectorAll('.feedback,.saaya-edit-btn,.saaya-edit-box').forEach(function(n){n.remove();});return c.textContent.trim();}
 function decorate(){
   var th=curThread(threads()); if(!th||!th.messages) return;
   var known={}; th.messages.forEach(function(m){if(m.role==='ai')known[String(m.text||'').trim()]=1;});
   document.querySelectorAll('#chat .msg.ai .bubble').forEach(function(b){
-    if(b.querySelector('.saaya-edit-row')) return;
+    var msgEl=b.closest('.msg'); if(!msgEl||msgEl.querySelector('.saaya-edit-btn')) return;
+    var row=msgEl.querySelector('.feedback'); if(!row) return;
     var txt=bubbleText(b); if(!txt||!known[txt]) return;
-    var row=document.createElement('div'); row.className='saaya-edit-row';
-    row.style.cssText='margin-top:6px;text-align:right';
     var btn=document.createElement('button'); btn.type='button'; btn.className='saaya-edit-btn';
-    btn.textContent='✏️ 編集';
-    btn.style.cssText='font-size:13px!important;color:#333!important;width:auto!important;height:auto!important;min-width:64px!important;line-height:1.4!important;padding:4px 12px!important;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer';
+    btn.title='編集'; btn.setAttribute('aria-label','編集');
+    btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+    btn.style.cssText='display:inline-flex!important;align-items:center;justify-content:center;color:var(--accent)!important;background:#fff!important;cursor:pointer;padding:0!important';
     btn.onclick=function(){startEdit(b);};
-    row.appendChild(btn); b.appendChild(row);
+    row.appendChild(btn);
   });
 }
 function findIndex(b,original,msgs){
