@@ -361,7 +361,7 @@
 </nav>
 <header>
   <h1 class="logoH"><img class="logo" src="logo.png" alt="SaayaAI 〜みんなで育てるAI〜"></h1>
-<div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v31</div>
+<div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v32</div>
   <div class="heroRow">
     <img id="saaya" src="saaya.png" alt="SaayaAI">
     <p id="moodShow" class="moodShow"></p>
@@ -378,7 +378,7 @@
   </div>
   <div class="talkBar">
     <textarea id="prompt" rows="1" maxlength="200" placeholder="入力する…" enterkeyhint="enter"></textarea>
-    <button id="go" disabled aria-label="送信" title="送信"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+    <button id="go" aria-label="送信" title="送信"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
   </div>
   </div>
   <div id="learnArea" hidden>
@@ -728,7 +728,7 @@ function loadThreads() {
   localStorage.setItem(CURRENT_THREAD_KEY, first.id);
   return [first];
 }
-function saveThreads(threads) { localStorage.setItem(THREADS_KEY, JSON.stringify(threads.slice(0, 50))); }
+function saveThreads(threads) { try { localStorage.setItem(THREADS_KEY, JSON.stringify(threads.slice(0, 50))); } catch (e) { try { const slim = threads.map(t => ({ ...t, messages: (t.messages || []).map(m => m.image ? { ...m, image: undefined } : m) })); localStorage.setItem(THREADS_KEY, JSON.stringify(slim.slice(0, 50))); } catch (e2) {} } }
 function currentThread() {
   const threads = loadThreads();
   const id = localStorage.getItem(CURRENT_THREAD_KEY);
@@ -871,7 +871,7 @@ function renderHistory() {
     if (m.role === 'ai') div.innerHTML = '<img class="avatar" src="saaya.png" alt="">';
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    bubble.textContent = m.role === 'ai' ? stripBrackets(m.text) : m.text;
+    if (m.image) { const im = document.createElement('img'); im.className = 'chatImage'; im.src = m.image; im.alt = '添付画像'; bubble.appendChild(im); } if (!m.image || m.text !== '画像を送ったよ') { const sp = document.createElement('span'); sp.textContent = m.role === 'ai' ? stripBrackets(m.text) : m.text; bubble.appendChild(sp); }
     div.appendChild(bubble);
     chat.appendChild(div);
   }
@@ -910,7 +910,7 @@ function historyContext(userName, prompt, hour) {
     seen.add(m.text);
     return m;
   });
-  const lines = turns.map(m => m.role === 'user' ? userName + '「' + m.text + '」' : '「' + m.text + '」');
+  const lines = turns.map(m => m.role === 'user' ? userName + '「' + m.text + (m.memo ? '（' + m.memo + '）' : '') + '」' : '「' + m.text + '」');
   while (lines.length > 2 && lines.join('\n').length > 140) lines.splice(0, 2);
   return lines.length ? lines.join('\n') + '\n' : '';
 }
@@ -976,7 +976,7 @@ function addFeedback(aiMsg, prompt, reply) {
   aiMsg.querySelector('.bubble').appendChild(row);
 }
 
-async function generate(prompt, maxNew = 0) {
+async function generate(prompt, maxNew = 0, attachment = null) {
   if (!maxNew) maxNew = Math.round(24 + mood.energy * 16);
   const taught = taughtText();
   let userName = localStorage.getItem('tiny-ai-user-name') || 'あなた';
@@ -997,14 +997,14 @@ async function generate(prompt, maxNew = 0) {
   const timeBand = hour < 5 ? '深夜' : hour < 10 ? '朝' : hour < 16 ? '昼' : hour < 19 ? '夕方' : '夜';
   const memories = loadMemories().join('、').replace(/\n+/g, '、').slice(0, 120);
   const nameMemo = '（メモ：今は' + hour + '時ごろ（' + timeBand + '）、相手の名前は' + userName + '、わたしの名前は' + aiName + (memories ? '、覚えてること：' + memories : '') + '）\n';
-  const context = nameMemo + (taught ? taught + '\n' : '') + historyContext(userName, prompt, hour) + userName + '「' + prompt + '」\n';
+  const promptForModel = (prompt ? prompt + ' ' : '') + (attachment && attachment.memo ? '（' + attachment.memo + '）' : (attachment ? '画像を見て' : '')); const context = nameMemo + (taught ? taught + '\n' : '') + historyContext(userName, promptForModel, hour) + userName + '「' + promptForModel + '」\n';
   let ids = spEnc.encode(context);
   if (!ids.length) ids = [spEnc.encode('こ')[0] ?? 0];
   const chat = $('chat');
   const userMsg = document.createElement('div');
   userMsg.className = 'msg restored user';
   userMsg.innerHTML = '<div class="bubble"></div>';
-  userMsg.querySelector('.bubble').textContent = prompt;
+  const userBubble = userMsg.querySelector('.bubble'); if (attachment && attachment.image) { const im = document.createElement('img'); im.className = 'chatImage'; im.src = attachment.image; im.alt = '添付画像'; userBubble.appendChild(im); } if (prompt) { const sp = document.createElement('span'); sp.textContent = prompt; userBubble.appendChild(sp); }
   chat.appendChild(userMsg);
   const aiMsg = document.createElement('div');
   aiMsg.className = 'msg restored ai';
@@ -1034,7 +1034,7 @@ async function generate(prompt, maxNew = 0) {
   const replyText = stripBrackets(out.textContent);
   if (replyText) {
     const h = loadHistory();
-    h.push({ role: 'user', text: prompt }, { role: 'ai', text: replyText });
+    h.push({ role: 'user', text: prompt || '画像を送ったよ', image: attachment ? attachment.image : undefined, memo: attachment ? attachment.memo : undefined }, { role: 'ai', text: replyText });
     saveHistory(h);
   }
   addFeedback(aiMsg, prompt, out.textContent.trim());
@@ -1042,17 +1042,17 @@ async function generate(prompt, maxNew = 0) {
 const sendQueue = [];
 let generating = false;
 async function talk() {
-  const text = $('prompt').value.trim();
-  if (!text) return;
+  const text = $('prompt').value.trim(); const attachment = window.__saayaTakePendingImage ? window.__saayaTakePendingImage() : null;
+  if (!text && !attachment) return;
   $('prompt').value = '';
   $('prompt').style.height = 'auto';
-  sendQueue.push(text);
+  sendQueue.push({ text: text, attachment: attachment });
   if (generating) return;
   generating = true;
-  while (!session) await new Promise(r => setTimeout(r, 300));
+  while (!session && !window.__saayaInitFailed) { $('status').textContent = '準備中…できたら送るね'; await new Promise(r => setTimeout(r, 300)); } if (!session) { $('status').textContent = 'モデルを読み込めなかったよ。ページを再読み込みしてね'; sendQueue.length = 0; generating = false; return; }
   while (sendQueue.length) {
     const next = sendQueue.shift();
-    try { await generate(next); }
+    try { await generate(next.text, 0, next.attachment); }
     catch (e) {
       const m = document.createElement('div');
       m.className = 'msg ai';
@@ -1100,7 +1100,7 @@ async function teach(text) {
 }
 $('teachBtn').addEventListener('click', async () => {
   const text = $('teach').value.trim();
-  if (!text) return;
+  if (!text && !attachment) return;
   $('teach').value = '';
   await teach(text);
 });
@@ -1168,7 +1168,7 @@ function renderMemories() {
   });
 }
 $('memoryAddBtn').addEventListener('click', async () => {
-  const text = $('memoryInput').value.trim(); if (!text) return;
+  const text = $('memoryInput').value.trim(); if (!text && !attachment) return;
   const list = loadMemories(); if (!list.includes(text)) list.push(text);
   saveMemories(list); $('memoryInput').value = ''; renderMemories(); if (sb && sbUser) await sb.from('saaya_memories').insert({ user_id: sbUser.id, text });
 });
@@ -1220,7 +1220,7 @@ $('threadSearch').addEventListener('input', renderThreadList);
 $('clearHistoryBtn').addEventListener('click', () => {
   deleteThread(currentThread().id);
 });
-init().catch(e => $('out').textContent = '読み込みエラー: ' + e.message);
+init().catch(e => { window.__saayaInitFailed = true; $('out').textContent = '読み込みエラー: ' + e.message; $('status').textContent = 'モデルを読み込めなかったよ。ページを再読み込みしてね'; });
 </script>
 
 <!-- saaya-v29: 回答編集 + スレ同期 -->
@@ -1371,5 +1371,5 @@ setInterval(async function(){
 })();
 </script>
 
-<!-- v31 画像メモ試作: ブラウザ内のみで解析し外部送信しない --> <script> (function(){   var prompt=document.getElementById('prompt'), go=document.getElementById('go');   if(!prompt||!go||document.getElementById('imgBtn'))return;   var btn=document.createElement('button');   btn.type='button'; btn.id='imgBtn'; btn.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';btn.setAttribute('aria-label','画像を追加');btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');   btn.title='画像を追加';      btn.style.cssText='flex:none;width:48px;height:48px;min-width:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:#db2777;cursor:pointer;background:#fff;border:1px solid #f9a8d4';   var file=document.createElement('input');   file.type='file'; file.accept='image/*'; file.hidden=true; file.id='imgFile';   go.parentNode.insertBefore(btn,prompt);   go.parentNode.appendChild(file);   var menu=document.createElement('div');menu.setAttribute('role','menu');menu.style.cssText='position:fixed;z-index:9999;display:none;min-width:210px;padding:6px;background:#fff;border:1px solid #f9a8d4;border-radius:16px;box-shadow:0 12px 32px rgba(190,24,93,.18)';function closeMenu(){menu.style.display='none';btn.setAttribute('aria-expanded','false');}function makeItem(label,icon,capture){var item=document.createElement('button');item.type='button';item.setAttribute('role','menuitem');item.innerHTML=icon+'<span>'+label+'</span>';item.style.cssText='display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:10px;background:transparent;color:#374151;font-size:15px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit';item.onmouseenter=function(){item.style.background='#fdf2f8';};item.onmouseleave=function(){item.style.background='transparent';};item.onclick=function(e){e.stopPropagation();closeMenu();if(capture){file.setAttribute('capture','environment');}else{file.removeAttribute('capture');}file.click();};return item;}var camIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg>';var imgIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';menu.appendChild(makeItem('カメラ',camIcon,true));menu.appendChild(makeItem('写真を追加',imgIcon,false));document.body.appendChild(menu);btn.onclick=function(e){e.stopPropagation();if(menu.style.display==='block'){closeMenu();return;}var r=btn.getBoundingClientRect();menu.style.left=Math.max(8,r.left)+'px';menu.style.bottom=(window.innerHeight-r.top+8)+'px';menu.style.display='block';btn.setAttribute('aria-expanded','true');};document.addEventListener('click',function(e){if(menu.style.display==='block'&&!menu.contains(e.target)){closeMenu();}});document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeMenu();}});window.addEventListener('resize',closeMenu);;   function colorName(r,g,b){     var mx=Math.max(r,g,b), mn=Math.min(r,g,b);     if(mx<45)return '黒っぽい';     if(mn>205)return '白っぽい';     if(mx-mn<28)return mx>150?'明るい灰色':'灰色';     if(r>g&&r>b)return g>b+35?'橙っぽい':'赤っぽい';     if(g>r&&g>b)return '緑っぽい';     if(b>r&&b>g)return r>g+25?'紫っぽい':'青っぽい';     return '茶色っぽい';   }   file.onchange=function(){     var f=file.files&&file.files[0]; if(!f)return;     var url=URL.createObjectURL(f), img=new Image();     img.onload=function(){       try{         var c=document.createElement('canvas'); c.width=c.height=48;         var x=c.getContext('2d'); x.drawImage(img,0,0,48,48);         var d=x.getImageData(0,0,48,48).data;         var R=0,G=0,B=0,n=0,bright=0,green=0,blue=0,warm=0;         for(var i=0;i<d.length;i+=4){           if(d[i+3]<20)continue;           var r=d[i],g=d[i+1],b=d[i+2]; R+=r;G+=g;B+=b;n++;           bright+=(r+g+b)/3;           if(g>r+25&&g>b+15)green++;           if(b>r+25&&b>g+10)blue++;           if(r>g+30&&r>b+30)warm++;         }         if(!n)throw new Error('empty');         R/=n;G/=n;B/=n;bright/=n;         var hint='';         if(blue/n>0.35)hint='、空や水みたい';         else if(green/n>0.35)hint='、草木みたい';         else if(warm/n>0.35)hint='、あたたかい色が多い';         var light=bright>175?'、明るい':bright<75?'、暗い':'';         var memo='画像は'+colorName(R,G,B)+'感じ'+light+hint+'だよ';         prompt.value=(prompt.value.trim()?prompt.value.trim()+' ':'')+memo;         prompt.dispatchEvent(new Event('input',{bubbles:true}));         prompt.focus();       }catch(e){         prompt.value=(prompt.value.trim()?prompt.value.trim()+' ':'')+'画像は見られなかったよ';         prompt.dispatchEvent(new Event('input',{bubbles:true}));       }       URL.revokeObjectURL(url); file.value='';     };     img.onerror=function(){URL.revokeObjectURL(url);file.value='';};     img.src=url;   }; })(); </script> </body>
+<!-- v32 画像添付: プレビュー表示と送信、言葉メモはモデル文脈へ。解析はブラウザ内のみで外部送信しない --> <script> (function(){   var prompt=document.getElementById('prompt'), go=document.getElementById('go');   if(!prompt||!go||document.getElementById('imgBtn'))return;   var btn=document.createElement('button');   btn.type='button'; btn.id='imgBtn'; btn.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';btn.setAttribute('aria-label','画像を追加');btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');   btn.title='画像を追加';      btn.style.cssText='flex:none;width:48px;height:48px;min-width:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:#db2777;cursor:pointer;background:#fff;border:1px solid #f9a8d4';   var file=document.createElement('input');   file.type='file'; file.accept='image/*'; file.hidden=true; file.id='imgFile';   go.parentNode.insertBefore(btn,prompt);   go.parentNode.appendChild(file); var bar=go.parentNode; var pendingImage=null; var preview=document.createElement('div'); preview.id='imgPreview'; preview.className='imgPreview'; preview.style.display='none'; var previewImg=document.createElement('img'); previewImg.alt='添付画像のプレビュー'; var previewMemo=document.createElement('div'); previewMemo.className='imgPreviewMemo'; var removeBtn=document.createElement('button'); removeBtn.type='button'; removeBtn.title='画像を取り消す'; removeBtn.setAttribute('aria-label','画像を取り消す'); removeBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; preview.appendChild(previewImg); preview.appendChild(previewMemo); preview.appendChild(removeBtn); bar.parentNode.insertBefore(preview,bar); function clearPending(){pendingImage=null; preview.style.display='none'; previewImg.removeAttribute('src');} removeBtn.onclick=function(){clearPending(); prompt.focus();}; window.__saayaTakePendingImage=function(){var p=pendingImage; clearPending(); return p;}; window.__saayaHasPendingImage=function(){return !!pendingImage;}; function showPending(dataUrl,memo){pendingImage={image:dataUrl,memo:memo}; previewImg.src=dataUrl; previewMemo.textContent=memo+'（送信すると画像も一緒に送るよ）'; preview.style.display='flex';} function acceptImageFile(f){if(!f||!f.type||f.type.indexOf('image/')!==0)return; try{var dt=new DataTransfer(); dt.items.add(f); file.files=dt.files;}catch(e){return;} file.dispatchEvent(new Event('change'));} document.addEventListener('paste',function(e){var items=e.clipboardData&&e.clipboardData.items; if(!items)return; for(var i=0;i<items.length;i++){if(items[i].type&&items[i].type.indexOf('image/')===0){acceptImageFile(items[i].getAsFile()); break;}}}); document.addEventListener('dragover',function(e){if(e.dataTransfer&&e.dataTransfer.types&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>=0)e.preventDefault();}); document.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault(); acceptImageFile(e.dataTransfer.files[0]);}});   var menu=document.createElement('div');menu.setAttribute('role','menu');menu.style.cssText='position:fixed;z-index:9999;display:none;min-width:210px;padding:6px;background:#fff;border:1px solid #f9a8d4;border-radius:16px;box-shadow:0 12px 32px rgba(190,24,93,.18)';function closeMenu(){menu.style.display='none';btn.setAttribute('aria-expanded','false');}function makeItem(label,icon,capture){var item=document.createElement('button');item.type='button';item.setAttribute('role','menuitem');item.innerHTML=icon+'<span>'+label+'</span>';item.style.cssText='display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:10px;background:transparent;color:#374151;font-size:15px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit';item.onmouseenter=function(){item.style.background='#fdf2f8';};item.onmouseleave=function(){item.style.background='transparent';};item.onclick=function(e){e.stopPropagation();closeMenu();if(capture){file.setAttribute('capture','environment');}else{file.removeAttribute('capture');}file.click();};return item;}var camIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg>';var imgIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';menu.appendChild(makeItem('カメラ',camIcon,true));menu.appendChild(makeItem('写真を追加',imgIcon,false));document.body.appendChild(menu);btn.onclick=function(e){e.stopPropagation();if(menu.style.display==='block'){closeMenu();return;}var r=btn.getBoundingClientRect();menu.style.left=Math.max(8,r.left)+'px';menu.style.bottom=(window.innerHeight-r.top+8)+'px';menu.style.display='block';btn.setAttribute('aria-expanded','true');};document.addEventListener('click',function(e){if(menu.style.display==='block'&&!menu.contains(e.target)){closeMenu();}});document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeMenu();}});window.addEventListener('resize',closeMenu);;   function colorName(r,g,b){     var mx=Math.max(r,g,b), mn=Math.min(r,g,b);     if(mx<45)return '黒っぽい';     if(mn>205)return '白っぽい';     if(mx-mn<28)return mx>150?'明るい灰色':'灰色';     if(r>g&&r>b)return g>b+35?'橙っぽい':'赤っぽい';     if(g>r&&g>b)return '緑っぽい';     if(b>r&&b>g)return r>g+25?'紫っぽい':'青っぽい';     return '茶色っぽい';   }   file.onchange=function(){     var f=file.files&&file.files[0]; if(!f)return;     var url=URL.createObjectURL(f), img=new Image();     img.onload=function(){       try{         var c=document.createElement('canvas'); c.width=c.height=48;         var x=c.getContext('2d'); x.drawImage(img,0,0,48,48);         var d=x.getImageData(0,0,48,48).data;         var R=0,G=0,B=0,n=0,bright=0,green=0,blue=0,warm=0;         for(var i=0;i<d.length;i+=4){           if(d[i+3]<20)continue;           var r=d[i],g=d[i+1],b=d[i+2]; R+=r;G+=g;B+=b;n++;           bright+=(r+g+b)/3;           if(g>r+25&&g>b+15)green++;           if(b>r+25&&b>g+10)blue++;           if(r>g+30&&r>b+30)warm++;         }         if(!n)throw new Error('empty');         R/=n;G/=n;B/=n;bright/=n;         var hint='';         if(blue/n>0.35)hint='、空や水みたい';         else if(green/n>0.35)hint='、草木みたい';         else if(warm/n>0.35)hint='、あたたかい色が多い';         var light=bright>175?'、明るい':bright<75?'、暗い':'';         var memo='画像は'+colorName(R,G,B)+'感じ'+light+hint+'だよ';         var iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height; var scale=Math.min(1,720/Math.max(iw,ih)); var pc=document.createElement('canvas'); pc.width=Math.max(1,Math.round(iw*scale)); pc.height=Math.max(1,Math.round(ih*scale)); var px=pc.getContext('2d'); px.fillStyle='#ffffff'; px.fillRect(0,0,pc.width,pc.height); px.drawImage(img,0,0,pc.width,pc.height); showPending(pc.toDataURL('image/jpeg',0.82),memo);         prompt.dispatchEvent(new Event('input',{bubbles:true}));         prompt.focus();       }catch(e){         var st=document.getElementById('status'); if(st)st.textContent='画像は見られなかったよ';         prompt.dispatchEvent(new Event('input',{bubbles:true}));       }       URL.revokeObjectURL(url); file.value='';     };     img.onerror=function(){URL.revokeObjectURL(url);file.value='';};     img.src=url;   }; })(); </script> </body>
 </html>
