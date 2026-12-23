@@ -1,0 +1,22 @@
+name: tmp-v37-index
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          grep -n "v36" index.html
+          perl -i -pe 's/>v36</>v37</; s/vision-v36\.onnx\.data/vision-v37.onnx.data/' index.html
+          ! grep -n "v36" index.html
+          grep -n "v37" index.html
+          git diff -- index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git rm -q .github/workflows/tmp-v37-index.yml
+          git commit -m "SaayaAI v37 index"
+          git push
