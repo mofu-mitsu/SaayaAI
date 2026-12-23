@@ -376,7 +376,7 @@
 </nav>
 <header>
   <h1 class="logoH"><img class="logo" src="logo.png" alt="SaayaAI 〜みんなで育てるAI〜"></h1>
-<div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v34</div>
+<div id="saayaVersion" style="text-align:center;font-weight:700;font-size:15px;letter-spacing:.08em;margin:2px 0 8px">v35</div>
   <div class="heroRow">
     <img id="saaya" src="saaya.png" alt="SaayaAI">
     <p id="moodShow" class="moodShow"></p>
@@ -1027,10 +1027,10 @@ function addFeedback(aiMsg, prompt, reply) {
   chat.appendChild(aiMsg);
   const out = aiMsg.querySelector('.bubble');
   aiMsg.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  let started = false;
+  /* v35: 繰り返しガード。直前のさあやの返答と完全一致したら最大3回まで引き直す（定型文差し替えはしない） */ const prevReply = (() => { const h0 = loadHistory(); for (let i = h0.length - 1; i >= 0; i--) { if (h0[i] && h0[i].role === 'ai' && h0[i].text) return stripBrackets(String(h0[i].text)); } return ''; })(); let started = false;
   const promptLen = ids.length;
   $('saaya').classList.add('talking');
-  for (let n = 0; n < maxNew; n++) {
+  for (let attempt = 0; attempt <= 3; attempt++) { ids = ids.slice(0, promptLen); started = false; for (let n = 0; n < maxNew; n++) {
     const ctx = ids.slice(-BLOCK);
     const input = new ort.Tensor('int64', BigInt64Array.from(ctx.map(BigInt)), [1, ctx.length]);
     const res = await session.run({ idx: input, prefix: new ort.Tensor('float32', prefixData, [1, 16, 512]) });
@@ -1045,7 +1045,7 @@ function addFeedback(aiMsg, prompt, reply) {
     if (generatedText.includes('」') && itos[next] === '▁') break;
     if (n % 4 === 3) await new Promise(r => requestAnimationFrame(r));
   }
-  $('saaya').classList.remove('talking');
+  if (!prevReply || stripBrackets(out.textContent) !== prevReply) break; } $('saaya').classList.remove('talking');
   const replyText = stripBrackets(out.textContent);
   if (replyText) {
     const h = loadHistory();
