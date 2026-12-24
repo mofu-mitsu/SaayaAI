@@ -15,9 +15,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          asset_id=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[] | select(.draft==true and .name=="tmp v38 transfer")][0].assets[] | select(.name=="model.onnx") | .id')
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > /tmp/releases.json
+          jq -c '.[] | {id,name,draft,tag_name,assets:[.assets[]?.name]}' /tmp/releases.json
+          asset_id=$(jq -r '[.[] | select(.draft==true)][0].assets[]? | select(.name=="model.onnx") | .id' /tmp/releases.json)
+          echo "asset_id=$asset_id"
           test -n "$asset_id"
           gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$asset_id" > model.onnx.new
+          ls -l model.onnx.new
           test "$(stat -c%s model.onnx.new)" = "48675034"
           mv model.onnx.new model.onnx
           sed -i "s/SaayaAI v37/SaayaAI v38/g; s/MODEL_LABEL = 'v37'/MODEL_LABEL = 'v38'/g; s/vision-v37\.onnx\.data/vision-v38.onnx.data/g" index.html
