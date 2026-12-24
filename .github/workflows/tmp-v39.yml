@@ -1,0 +1,45 @@
+name: tmp-v39
+on:
+  push:
+    paths: ['.github/workflows/tmp-v39.yml']
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.draft and .tag_name=="tmp-v39-transfer")|.id' | head -1)
+          test -n "$rid"
+          for f in model.onnx vision.onnx vision.onnx.data; do
+            aid=$(gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=100" --jq ".[]|select(.name==\"$f\")|.id")
+            test -n "$aid"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$f.tmp"
+            mv "$f.tmp" "$f"
+          done
+          test "$(stat -c%s model.onnx)" = 48675034
+          test "$(stat -c%s vision.onnx)" = 12955
+          test "$(stat -c%s vision.onnx.data)" = 4477824
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('index.html'); s=p.read_text()
+          assert s.count('v38')==2, s.count('v38')
+          s=s.replace('v38','v39')
+          anchor='<p class="desc" style="text-align:center;margin-top:18px">スレはこの端末の中だけに保存されます。</p>'
+          assert anchor in s
+          if 'RealPersonaChat' not in s:
+              attr='<p class="desc" style="text-align:center;margin-top:8px">会話教材の一部に、RealPersonaChat（Yamashita et al., 2023、CC BY-SA 4.0）、対話破綻検出チャレンジ雑談対話コーパス（MIT）、対話システムライブコンペティション3予選対話ログ（MIT）を、選別・改変のうえ使用しています。</p>'
+              s=s.replace(anchor, anchor+'\n    '+attr)
+          p.write_text(s)
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git rm -q .github/workflows/tmp-v39.yml
+          git add model.onnx vision.onnx vision.onnx.data index.html
+          git commit -m "SaayaAI v39"
+          git push
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$rid"
