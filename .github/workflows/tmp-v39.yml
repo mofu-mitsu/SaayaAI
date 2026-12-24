@@ -29,11 +29,11 @@ jobs:
           p=pathlib.Path('index.html'); s=p.read_text()
           assert s.count('v38')==2, s.count('v38')
           s=s.replace('v38','v39')
-          anchor='<p class="desc" style="text-align:center;margin-top:18px">スレはこの端末の中だけに保存されます。</p>'
-          assert anchor in s
+          marker='スレはこの端末の中だけに保存されます。</p>'
+          assert marker in s
           if 'RealPersonaChat' not in s:
               attr='<p class="desc" style="text-align:center;margin-top:8px">会話教材の一部に、RealPersonaChat（Yamashita et al., 2023、CC BY-SA 4.0）、対話破綻検出チャレンジ雑談対話コーパス（MIT）、対話システムライブコンペティション3予選対話ログ（MIT）を、選別・改変のうえ使用しています。</p>'
-              s=s.replace(anchor, anchor+'\n    '+attr)
+              s=s.replace(marker, marker+'\n    '+attr, 1)
           p.write_text(s)
           PY
           git config user.name github-actions
