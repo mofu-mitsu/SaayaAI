@@ -1,0 +1,1 @@
+{"version":"v55","modelParts":["model-v55.onnx.part00","model-v55.onnx.part01","model-v55.onnx.part02"],"vision":"vision-v55.onnx","visionData":"vision-v55.onnx.data","prefixDim":1024}
